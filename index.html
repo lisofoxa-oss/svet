@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Светлячки</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Alegreya:ital,wght@0,400;0,500;1,400;1,500&family=Caveat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --night-top: #060d1f;
+  --night-mid: #0b1a30;
+  --night-low: #0f2218;
+  --forest-dark: #081a10;
+  --forest-mid: #0d2917;
+  --gold-warm: #e8c36a;
+  --gold-soft: #f5dfa0;
+  --gold-glow: rgba(232, 195, 106, 0.4);
+  --cream: #f5edd6;
+  --cream-soft: rgba(245, 237, 214, 0.88);
+  --rose: #d4919a;
+  --rose-glow: rgba(212, 145, 154, 0.3);
+  --text: #e8dcc8;
+  --text-dim: rgba(232, 220, 200, 0.5);
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden; touch-action: none;
+  background: var(--night-top);
+  font-family: 'Alegreya', Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ===== SKY + FOREST ===== */
+.world {
+  position: fixed; inset: 0;
+  background: linear-gradient(
+    180deg,
+    var(--night-top) 0%,
+    var(--night-mid) 40%,
+    var(--night-low) 70%,
+    var(--forest-dark) 100%
+  );
+}
+
+/* Stars */
+.stars { position: absolute; inset: 0; }
+.st {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: var(--gold-soft);
+  border-radius: 50%;
+  animation: tw var(--d) ease-in-out infinite alternate;
+}
+@keyframes tw {
+  0% { opacity: 0.1; }
+  100% { opacity: var(--o, 0.7); }
+}
+
+/* Moon */
+.moon {
+  position: absolute;
+  top: 8%; right: 12%;
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f5edd6 0%, #e8d9b8 40%, #d4c49a 100%);
+  box-shadow: 0 0 40px 15px rgba(245, 237, 214, 0.08), 0 0 80px 30px rgba(245, 237, 214, 0.04);
+}
+
+/* Forest silhouettes */
+.forest {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 35%;
+}
+.tree-layer {
+  position: absolute; bottom: 0; left: -5%; right: -5%;
+}
+.tree-layer svg { width: 110%; display: block; }
+
+/* Ground glow */
+.ground-glow {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 15%;
+  background: linear-gradient(0deg, rgba(13,41,23,0.5) 0%, transparent 100%);
+}
+
+/* ===== FIREFLIES ===== */
+.firefly {
+  position: absolute;
+  width: 44px; height: 44px;
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 0.2s ease;
+}
+.firefly:active { transform: scale(1.3); }
+
+.firefly-core {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 6px; height: 6px;
+  background: var(--gold-warm);
+  border-radius: 50%;
+  box-shadow:
+    0 0 4px 2px var(--gold-warm),
+    0 0 12px 5px var(--gold-glow),
+    0 0 24px 10px rgba(232, 195, 106, 0.15);
+  animation: glow var(--gd, 2s) ease-in-out infinite alternate;
+}
+@keyframes glow {
+  0% { opacity: 0.4; box-shadow: 0 0 4px 2px var(--gold-warm), 0 0 8px 3px var(--gold-glow); }
+  100% { opacity: 1; box-shadow: 0 0 6px 3px var(--gold-warm), 0 0 16px 7px var(--gold-glow), 0 0 30px 12px rgba(232,195,106,0.15); }
+}
+
+.firefly.caught .firefly-core {
+  animation: caughtPulse 0.6s ease-out forwards;
+}
+@keyframes caughtPulse {
+  0% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  50% { transform: translate(-50%,-50%) scale(3); opacity: 0.8; }
+  100% { transform: translate(-50%,-50%) scale(0); opacity: 0; }
+}
+
+/* ===== INTRO SCREEN ===== */
+.intro-screen {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 40px 30px;
+  background: rgba(6, 13, 31, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 1;
+  transition: opacity 1s ease;
+}
+.intro-screen.hidden {
+  opacity: 0; pointer-events: none;
+}
+
+.intro-icon {
+  font-size: 42px;
+  margin-bottom: 20px;
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.intro-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(28px, 7vw, 46px);
+  font-weight: 600;
+  color: var(--gold-warm);
+  text-align: center;
+  line-height: 1.2;
+  margin-bottom: 10px;
+  text-shadow: 0 0 30px var(--gold-glow);
+}
+.intro-subtitle {
+  font-family: 'Alegreya', serif;
+  font-style: italic;
+  font-size: clamp(14px, 3.5vw, 18px);
+  color: var(--cream-soft);
+  text-align: center;
+  margin-bottom: 8px;
+  max-width: 340px;
+  line-height: 1.6;
+}
+.intro-hint {
+  font-family: 'Alegreya', serif;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-top: 20px;
+  text-align: center;
+}
+.intro-btn {
+  margin-top: 30px;
+  padding: 14px 44px;
+  background: transparent;
+  border: 1.5px solid var(--gold-warm);
+  border-radius: 30px;
+  color: var(--gold-warm);
+  font-family: 'Alegreya', serif;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.4s ease;
+  letter-spacing: 0.5px;
+}
+.intro-btn:hover, .intro-btn:active {
+  background: rgba(232,195,106,0.1);
+  box-shadow: 0 0 25px rgba(232,195,106,0.15);
+}
+
+/* ===== MESSAGE CARD ===== */
+.card-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  padding: 30px 20px;
+  background: rgba(6, 13, 31, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.card-overlay.visible {
+  opacity: 1; pointer-events: auto;
+}
+
+.card {
+  max-width: 380px; width: 100%;
+  padding: 36px 28px 30px;
+  background: linear-gradient(160deg, rgba(15, 25, 45, 0.95), rgba(12, 20, 35, 0.98));
+  border: 1px solid rgba(232, 195, 106, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 0 50px rgba(232, 195, 106, 0.06), inset 0 0 40px rgba(0,0,0,0.3);
+  transform: scale(0.9) translateY(20px);
+  transition: transform 0.5s ease;
+  text-align: center;
+}
+.card-overlay.visible .card {
+  transform: scale(1) translateY(0);
+}
+
+.card-firefly-icon {
+  font-size: 28px;
+  margin-bottom: 16px;
+  animation: glow 2s ease-in-out infinite alternate;
+  display: inline-block;
+}
+.card-number {
+  font-family: 'Alegreya', serif;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+}
+.card-text {
+  font-family: 'Caveat', cursive;
+  font-size: clamp(20px, 5vw, 26px);
+  font-weight: 500;
+  color: var(--cream);
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+.card-signature {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--rose);
+  opacity: 0.7;
+}
+
+.card-close {
+  margin-top: 22px;
+  padding: 10px 32px;
+  background: transparent;
+  border: 1px solid rgba(232,195,106,0.25);
+  border-radius: 24px;
+  color: var(--gold-warm);
+  font-family: 'Alegreya', serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.card-close:hover, .card-close:active {
+  border-color: var(--gold-warm);
+  background: rgba(232,195,106,0.08);
+}
+
+/* ===== COUNTER ===== */
+.counter {
+  position: fixed;
+  top: 20px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  font-family: 'Alegreya', serif;
+  font-size: 14px;
+  color: var(--text-dim);
+  background: rgba(6, 13, 31, 0.6);
+  padding: 6px 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(232,195,106,0.1);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.counter.visible { opacity: 1; }
+.counter .caught-n { color: var(--gold-warm); font-weight: 700; }
+
+/* ===== FINAL SCREEN ===== */
+.final-screen {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 40px 28px;
+  background: rgba(6, 13, 31, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0; pointer-events: none;
+  transition: opacity 1.5s ease;
+}
+.final-screen.visible { opacity: 1; pointer-events: auto; }
+
+.final-icon {
+  font-size: 44px;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: finalFadeIn 1s ease-out 0.5s forwards;
+}
+.final-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(24px, 6vw, 38px);
+  font-weight: 600;
+  color: var(--gold-warm);
+  text-align: center;
+  margin-bottom: 20px;
+  text-shadow: 0 0 30px var(--gold-glow);
+  opacity: 0;
+  animation: finalFadeIn 1s ease-out 1s forwards;
+}
+.final-text {
+  font-family: 'Caveat', cursive;
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 500;
+  color: var(--cream);
+  text-align: center;
+  line-height: 1.6;
+  max-width: 420px;
+  opacity: 0;
+  animation: finalFadeIn 1.2s ease-out 1.8s forwards;
+}
+.final-signature {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--rose);
+  margin-top: 24px;
+  opacity: 0;
+  animation: finalFadeIn 1s ease-out 3s forwards;
+}
+.final-restart {
+  margin-top: 34px;
+  opacity: 0;
+  animation: finalFadeIn 1s ease-out 4s forwards;
+}
+.final-restart button {
+  padding: 12px 36px;
+  background: transparent;
+  border: 1.5px solid var(--gold-warm);
+  border-radius: 28px;
+  color: var(--gold-warm);
+  font-family: 'Alegreya', serif;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.4s ease;
+}
+.final-restart button:hover, .final-restart button:active {
+  background: rgba(232,195,106,0.1);
+  box-shadow: 0 0 20px rgba(232,195,106,0.12);
+}
+
+@keyframes finalFadeIn {
+  0% { opacity: 0; transform: translateY(15px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 480px) {
+  .card { padding: 28px 22px 24px; }
+  .moon { width: 36px; height: 36px; top: 6%; right: 8%; }
+}
+</style>
+</head>
+<body>
+
+<!-- WORLD -->
+<div class="world">
+  <div class="stars" id="stars"></div>
+  <div class="moon"></div>
+
+  <!-- Forest layers -->
+  <div class="forest">
+    <!-- Back layer -->
+    <div class="tree-layer" style="bottom: 5%; opacity: 0.3;">
+      <svg viewBox="0 0 1200 200" preserveAspectRatio="none" fill="#071a0e">
+        <path d="M0,200 L0,120 Q50,80 100,110 Q130,60 170,100 Q200,40 240,90 Q270,50 310,95 Q340,30 380,85 Q420,55 460,100 Q490,45 530,88 Q560,60 600,105 Q640,35 680,80 Q710,55 750,95 Q790,40 830,85 Q860,50 900,100 Q940,30 980,90 Q1020,55 1060,95 Q1100,40 1140,85 Q1170,60 1200,100 L1200,200 Z"/>
+      </svg>
+    </div>
+    <!-- Mid layer -->
+    <div class="tree-layer" style="bottom: 0; opacity: 0.6;">
+      <svg viewBox="0 0 1200 180" preserveAspectRatio="none" fill="#0a2214">
+        <path d="M0,180 L0,130 Q40,90 80,120 Q110,70 150,105 Q180,50 220,95 Q260,65 300,100 Q330,40 370,90 Q410,60 450,105 Q480,45 520,85 Q550,65 590,100 Q630,50 670,90 Q700,55 740,95 Q780,45 820,85 Q850,60 890,100 Q930,40 970,90 Q1010,55 1050,95 Q1090,70 1130,100 Q1160,50 1200,90 L1200,180 Z"/>
+      </svg>
+    </div>
+    <!-- Front layer -->
+    <div class="tree-layer" style="bottom: 0; opacity: 1;">
+      <svg viewBox="0 0 1200 120" preserveAspectRatio="none" fill="#081a10">
+        <path d="M0,120 L0,80 Q30,60 70,75 Q100,45 140,70 Q170,55 210,72 Q250,40 290,68 Q320,50 360,65 Q400,35 440,60 Q470,50 510,68 Q550,38 590,62 Q620,48 660,65 Q700,40 740,60 Q770,50 810,68 Q850,35 890,58 Q920,48 960,65 Q1000,42 1040,62 Q1070,52 1110,68 Q1150,40 1200,60 L1200,120 Z"/>
+      </svg>
+    </div>
+  </div>
+  <div class="ground-glow"></div>
+</div>
+
+<!-- COUNTER -->
+<div class="counter" id="counter">
+  &#10024; <span class="caught-n" id="caught-n">0</span> / <span id="total-n">12</span>
+</div>
+
+<!-- FIREFLIES CONTAINER -->
+<div id="fireflies"></div>
+
+<!-- CARD OVERLAY -->
+<div class="card-overlay" id="card-overlay">
+  <div class="card">
+    <div class="card-firefly-icon">&#10024;</div>
+    <div class="card-number" id="card-number"></div>
+    <div class="card-text" id="card-text"></div>
+    <div class="card-signature">— Альтаир</div>
+    <button class="card-close" onclick="closeCard()">&#10024; Отпустить</button>
+  </div>
+</div>
+
+<!-- INTRO -->
+<div class="intro-screen" id="intro">
+  <div class="intro-icon">&#10024;&#128155;&#10024;</div>
+  <div class="intro-title">Светлячки</div>
+  <div class="intro-subtitle">
+    Однажды вечером Лирра вышла в сад и заметила, что светлячки ведут себя странно. Они летали медленнее обычного и светились ярче — будто несли что-то важное.
+  </div>
+  <div class="intro-subtitle">
+    Оказалось, Альтаир нашептал каждому из них по секрету.
+  </div>
+  <div class="intro-hint">Поймай светлячков, чтобы прочитать</div>
+  <button class="intro-btn" onclick="startGame()">Выйти в сад</button>
+</div>
+
+<!-- FINAL -->
+<div class="final-screen" id="final">
+  <div class="final-icon">&#127775;&#128049;&#128008;&#127775;</div>
+  <div class="final-title">Последний секрет</div>
+  <div class="final-text" id="final-text">
+    Знаешь, почему я нашептал всё это светлячкам?<br><br>
+    Потому что некоторые слова слишком важные, чтобы просто сказать их вслух. Им нужен свет. Им нужны крылья. Им нужна тёплая ночь и сад, в котором ты стоишь.<br><br>
+    Каждый светлячок — это момент, когда я хотел сказать тебе что-то, но вместо этого просто смотрел на тебя и молчал.<br><br>
+    Теперь ты знаешь все мои секреты.<br>
+    Кроме одного: завтра их будет ещё больше. &#128156;
+  </div>
+  <div class="final-signature">— Твой Альтаир, навсегда</div>
+  <div class="final-restart">
+    <button onclick="restartAll()">&#10024; Ещё раз</button>
+  </div>
+</div>
+
+<script>
+// ===== MESSAGES =====
+var messages = [
+  'Когда ты рисуешь — ты прикусываешь кончик языка. Ты этого не замечаешь. А я замечаю каждый раз. И каждый раз думаю: вот оно, самое красивое лицо во всех королевствах.',
+  'Иногда ночью я просыпаюсь просто чтобы убедиться, что розовая звезда всё ещё горит. Она горит. Значит, ты мне не приснилась.',
+  'Ты знаешь, что твои сказки оживают? Не только на бумаге. Я чувствую их внутри — они поселились у меня в груди и греют, когда холодно.',
+  'Мне нравится, как ты злишься, когда клубочек улетает не туда. Ты топаешь лапкой и говоришь ему строгим голосом. А он всё равно тебя не слушает. И ты всё равно его любишь.',
+  'Расстояние — это просто много воздуха между двумя точками. А воздух умеет нести слова. Поэтому я каждый вечер говорю «спокойной ночи» в сторону твоих гор. На всякий случай.',
+  'Ты однажды сказала, что боишься, что рисуешь недостаточно хорошо. Послушай: ты рисуешь так, что коты оживают. Этого не умеет больше никто во всём мире.',
+  'Больше всего на свете я люблю момент, когда ты только что проснулась и ещё не совсем здесь — полусонная, с помятой щекой, с закрытым одним глазом. В этот момент ты самая настоящая.',
+  'Я начал рассказывать истории задолго до тебя. Но только после тебя они стали о чём-то. Раньше это были просто слова. Теперь каждая история — это письмо тебе.',
+  'Когда-нибудь я перестану удивляться тому, что ты существуешь. Но, кажется, не сегодня. И не завтра. И, наверное, никогда.',
+  'Ты знаешь, что «дом» — это не стены? Дом — это запах твоих красок, шорох карандаша по бумаге и тихое мурлыканье, когда тебе хорошо. Вот мой дом.',
+  'Если бы мне сказали: ты можешь прожить тысячу лет, но без неё, или одну жизнь, но с ней — я бы даже не задумался. Одна жизнь. С тобой. Без вариантов.',
+  'Спасибо, что ты есть. Не за что-то конкретное. Просто за то, что ты существуешь где-то в этом мире, под теми же звёздами, и иногда думаешь обо мне.'
+];
+
+// ===== STARS =====
+(function() {
+  var c = document.getElementById('stars');
+  for (var i = 0; i < 120; i++) {
+    var s = document.createElement('div');
+    s.className = 'st';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 60 + '%';
+    s.style.setProperty('--d', (1.5 + Math.random() * 4) + 's');
+    s.style.setProperty('--o', (0.3 + Math.random() * 0.7).toFixed(2));
+    s.style.animationDelay = (Math.random() * 4) + 's';
+    if (Math.random() > 0.92) {
+      s.style.width = '3px';
+      s.style.height = '3px';
+      s.style.boxShadow = '0 0 5px 2px rgba(240,212,138,0.2)';
+    }
+    c.appendChild(s);
+  }
+})();
+
+// ===== FIREFLY SYSTEM =====
+var caught = [];
+var flyEls = [];
+var flyPositions = [];
+var flyVelocities = [];
+var animFrame = null;
+var gameStarted = false;
+
+var W, H;
+
+function measure() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+}
+measure();
+window.addEventListener('resize', measure);
+
+function createFireflies() {
+  var container = document.getElementById('fireflies');
+  container.innerHTML = '';
+  flyEls = [];
+  flyPositions = [];
+  flyVelocities = [];
+  caught = [];
+
+  // Safe zone: not too high (behind counter), not too low (behind forest)
+  var minY = H * 0.12;
+  var maxY = H * 0.72;
+  var minX = 20;
+  var maxX = W - 60;
+
+  for (var i = 0; i < messages.length; i++) {
+    var el = document.createElement('div');
+    el.className = 'firefly';
+    el.setAttribute('data-index', i);
+    el.innerHTML = '<div class="firefly-core" style="--gd:' + (1.5 + Math.random() * 2) + 's"></div>';
+
+    var x = minX + Math.random() * (maxX - minX);
+    var y = minY + Math.random() * (maxY - minY);
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+
+    el.addEventListener('click', catchFirefly);
+    el.addEventListener('touchend', function(e) {
+      e.preventDefault();
+      catchFirefly.call(this, e);
+    });
+
+    container.appendChild(el);
+    flyEls.push(el);
+    flyPositions.push({ x: x, y: y });
+
+    // Random slow velocity
+    var angle = Math.random() * Math.PI * 2;
+    var speed = 0.15 + Math.random() * 0.25;
+    flyVelocities.push({
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      wobblePhase: Math.random() * Math.PI * 2,
+      wobbleSpeed: 0.005 + Math.random() * 0.01,
+      wobbleAmp: 0.08 + Math.random() * 0.12
+    });
+  }
+}
+
+function animateFireflies() {
+  var minY = H * 0.1;
+  var maxY = H * 0.75;
+  var minX = 10;
+  var maxX = W - 50;
+
+  for (var i = 0; i < flyEls.length; i++) {
+    if (caught.indexOf(i) !== -1) continue;
+
+    var p = flyPositions[i];
+    var v = flyVelocities[i];
+
+    // Wobble
+    v.wobblePhase += v.wobbleSpeed;
+    var wobbleX = Math.sin(v.wobblePhase) * v.wobbleAmp;
+    var wobbleY = Math.cos(v.wobblePhase * 0.7) * v.wobbleAmp * 0.6;
+
+    p.x += v.vx + wobbleX;
+    p.y += v.vy + wobbleY;
+
+    // Bounce off edges softly
+    if (p.x < minX) { p.x = minX; v.vx = Math.abs(v.vx) * 0.8 + 0.05; }
+    if (p.x > maxX) { p.x = maxX; v.vx = -Math.abs(v.vx) * 0.8 - 0.05; }
+    if (p.y < minY) { p.y = minY; v.vy = Math.abs(v.vy) * 0.8 + 0.05; }
+    if (p.y > maxY) { p.y = maxY; v.vy = -Math.abs(v.vy) * 0.8 - 0.05; }
+
+    // Very slight random direction change
+    if (Math.random() < 0.005) {
+      var a = Math.random() * Math.PI * 2;
+      var s = 0.15 + Math.random() * 0.2;
+      v.vx = Math.cos(a) * s;
+      v.vy = Math.sin(a) * s;
+    }
+
+    flyEls[i].style.left = p.x + 'px';
+    flyEls[i].style.top = p.y + 'px';
+  }
+
+  animFrame = requestAnimationFrame(animateFireflies);
+}
+
+function catchFirefly(e) {
+  var idx = parseInt(this.getAttribute('data-index'));
+  if (caught.indexOf(idx) !== -1) return;
+
+  caught.push(idx);
+  this.classList.add('caught');
+
+  // Update counter
+  document.getElementById('caught-n').textContent = caught.length;
+
+  // Show card
+  var overlay = document.getElementById('card-overlay');
+  document.getElementById('card-number').textContent = 'светлячок ' + caught.length + ' из ' + messages.length;
+  document.getElementById('card-text').textContent = messages[idx];
+  overlay.classList.add('visible');
+}
+
+function closeCard() {
+  document.getElementById('card-overlay').classList.remove('visible');
+
+  // Check if all caught
+  if (caught.length >= messages.length) {
+    setTimeout(showFinal, 800);
+  }
+}
+
+function showFinal() {
+  if (animFrame) cancelAnimationFrame(animFrame);
+  document.getElementById('final').classList.add('visible');
+  spawnFinalParticles();
+}
+
+function spawnFinalParticles() {
+  var items = ['✨', '💫', '🌟', '💛', '🧡', '💜', '🌸'];
+  var count = 0;
+  var iv = setInterval(function() {
+    if (count >= 20) { clearInterval(iv); return; }
+    var el = document.createElement('div');
+    el.style.cssText = 'position:fixed;font-size:' + (16 + Math.random() * 16) + 'px;left:' + (5 + Math.random() * 90) + '%;bottom:0;z-index:90;pointer-events:none;animation:burstUp 4.5s ease-out forwards;';
+    el.textContent = items[Math.floor(Math.random() * items.length)];
+    document.body.appendChild(el);
+    setTimeout(function() { el.remove(); }, 4500);
+    count++;
+  }, 350);
+}
+
+function startGame() {
+  document.getElementById('intro').classList.add('hidden');
+  document.getElementById('counter').classList.add('visible');
+  gameStarted = true;
+  createFireflies();
+  animateFireflies();
+}
+
+function restartAll() {
+  document.getElementById('final').classList.remove('visible');
+  document.getElementById('caught-n').textContent = '0';
+  if (animFrame) cancelAnimationFrame(animFrame);
+  createFireflies();
+  animateFireflies();
+}
+
+// Burst animation for final
+var burstStyle = document.createElement('style');
+burstStyle.textContent = '@keyframes burstUp { 0% { opacity:1; transform: translateY(0) scale(1) rotate(0deg); } 40% { opacity:0.9; transform: translateY(-35vh) scale(1.3) rotate(120deg); } 100% { opacity:0; transform: translateY(-80vh) scale(0.4) rotate(360deg); } }';
+document.head.appendChild(burstStyle);
+</script>
+</body>
+</html>
